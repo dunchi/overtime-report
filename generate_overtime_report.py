@@ -107,6 +107,21 @@ def minutes_to_hhmm(minutes: int) -> str:
     return f"{h:02d}:{m:02d}"
 
 
+def create_template_file(filepath: Path, file_type: str):
+    """빈 템플릿 파일 생성"""
+    if file_type == 'overtime':
+        template = {
+            "status": "OK",
+            "message": "데이터가 있습니다.",
+            "data": []
+        }
+    else:  # commute
+        template = []
+
+    with open(filepath, 'w', encoding='utf-8') as f:
+        json.dump(template, f, ensure_ascii=False, indent=4)
+
+
 def generate_report(overtime_data: list, commute_data: list, year: int, month: int):
     """보고서 생성"""
     # 출퇴근 데이터를 날짜 기준 딕셔너리로 변환
@@ -209,12 +224,32 @@ def main():
     overtime_file = script_dir / 'chugageunmu.txt'
     commute_file = script_dir / 'commuteList.txt'
 
-    # 파일 존재 확인
+    # 파일 존재 확인 및 템플릿 생성
+    missing_files = []
+
     if not overtime_file.exists():
-        print(f"오류: {overtime_file} 파일을 찾을 수 없습니다.")
-        return
+        missing_files.append(overtime_file)
+        create_template_file(overtime_file, 'overtime')
+
     if not commute_file.exists():
-        print(f"오류: {commute_file} 파일을 찾을 수 없습니다.")
+        missing_files.append(commute_file)
+        create_template_file(commute_file, 'commute')
+
+    if missing_files:
+        print("데이터 파일이 없어서 템플릿을 생성했습니다.")
+        print()
+        for f in missing_files:
+            print(f"  - {f.name}")
+        print()
+        print("위 파일에 데이터를 채워넣은 후 다시 실행하세요.")
+        print()
+        print("=== 데이터 형식 안내 ===")
+        print()
+        print("[chugageunmu.txt] 추가근무 신청 데이터")
+        print('  { "status": "OK", "data": [ { "nowDate": "2025-12-01", ... }, ... ] }')
+        print()
+        print("[commuteList.txt] 출퇴근 기록 데이터")
+        print('  [ { "nowDate": "2025-12-01", "work": "2025-12-01T09:30:00", "leave": "2025-12-01T22:00:00" }, ... ]')
         return
 
     # 데이터 로드
